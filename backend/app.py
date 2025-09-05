@@ -6,9 +6,13 @@ from flask_cors import CORS
 app = Flask(__name__)
 CORS(app)
 
-# app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///local.db'
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('postgresql://neondb_owner:npg_3F0NErQWlyjn@ep-fragrant-haze-aduknc06-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require')
+# --- ¡Configuración de la base de datos corregida! ---
+# Usa la variable de entorno 'DATABASE_URL' si existe (para Render).
+# De lo contrario, usa la base de datos local de SQLite (para desarrollo).
+database_url = os.environ.get('DATABASE_URL', 'sqlite:///local.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 db = SQLAlchemy(app)
+# --- ¡Fin de la corrección! ---
 
 class Task(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -38,12 +42,9 @@ def handle_tasks():
             })
         return jsonify({'tasks': output})
 
-# --- ¡Nuevas rutas para actualizar y eliminar tareas! ---
-
 @app.route('/api/tasks/<int:task_id>', methods=['PUT', 'DELETE'])
 def handle_task(task_id):
     task = Task.query.get_or_404(task_id)
-
     if request.method == 'PUT':
         data = request.get_json()
         task.completed = data['completed']
@@ -55,8 +56,9 @@ def handle_task(task_id):
         db.session.commit()
         return jsonify({'message': 'Task deleted'}), 200
 
-
 if __name__ == '__main__':
     with app.app_context():
-        db.create_all()
+        # db.create_all() debe ser ejecutado solo una vez
+        # en la primera ejecución para crear las tablas
+        pass  # Se recomienda ejecutar esto manualmente con un script
     app.run(debug=True)
